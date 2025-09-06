@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple & Compound Interest Calculator</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px; max-width: 900px; margin: auto; }
+    .card { border: 1px solid #ddd; padding: 16px; border-radius: 8px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+    label { display:block; margin-top:8px; font-size:0.95rem; }
+    input, select { width:100%; padding: 8px; margin-top:4px; box-sizing:border-box; }
+    button { margin-top: 12px; padding: 8px 12px; cursor: pointer; }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .output { margin-top: 12px; padding: 8px; background: #f9f9f9; border-radius: 6px; }
+    .error { color: #c00; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Interest Calculators</h1>
+
+  <div class="card">
+    <h2>Simple Interest</h2>
+    <form id="si-form">
+      <div class="row">
+        <div>
+          <label>Principal (P)</label>
+          <input id="si-principal" type="number" step="any" placeholder="e.g. 1000" />
+        </div>
+        <div>
+          <label>Rate (R % per year)</label>
+          <input id="si-rate" type="number" step="any" placeholder="e.g. 5" />
+        </div>
+      </div>
+      <label>Time (T in years)</label>
+      <input id="si-time" type="number" step="any" placeholder="e.g. 2" />
+
+      <div>
+        <button type="submit">Calculate Simple Interest</button>
+        <button type="button" id="si-reset">Reset</button>
+      </div>
+
+      <div id="si-error" class="error" aria-live="polite"></div>
+      <div id="si-output" class="output" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Compound Interest</h2>
+    <form id="ci-form">
+      <div class="row">
+        <div>
+          <label>Principal (P)</label>
+          <input id="ci-principal" type="number" step="any" placeholder="e.g. 1000" />
+        </div>
+        <div>
+          <label>Rate (R % per year)</label>
+          <input id="ci-rate" type="number" step="any" placeholder="e.g. 5" />
+        </div>
+      </div>
+
+      <label>Time (T in years)</label>
+      <input id="ci-time" type="number" step="any" placeholder="e.g. 2" />
+
+      <label>Compounding frequency</label>
+      <select id="ci-frequency">
+        <option value="1">Annually (1)</option>
+        <option value="2">Semiannually (2)</option>
+        <option value="4">Quarterly (4)</option>
+        <option value="12">Monthly (12)</option>
+        <option value="365">Daily (365)</option>
+        <option value="custom">Custom (enter n)</option>
+      </select>
+
+      <div id="ci-custom-n-wrap" style="display:none;">
+        <label>Custom n (times per year)</label>
+        <input id="ci-custom-n" type="number" step="1" min="1" placeholder="e.g. 3" />
+      </div>
+
+      <div>
+        <button type="submit">Calculate Compound Interest</button>
+        <button type="button" id="ci-reset">Reset</button>
+      </div>
+
+      <div id="ci-error" class="error" aria-live="polite"></div>
+      <div id="ci-output" class="output" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <script>
+    // ---------- Helper functions ----------
+    const $ = id => document.getElementById(id);
+
+    function formatNumber(num) {
+      // formats to 2 decimal places with thousands separators
+      if (!isFinite(num)) return '—';
+      return Number(num).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // ---------- Calculations ----------
+    function calculateSimpleInterest(P, rPercent, tYears) {
+      // SI = P * r * t / 100
+      const interest = P * rPercent * tYears / 100;
+      const total = P + interest;
+      return { interest, total };
+    }
+
+    function calculateCompoundInterest(P, rPercent, tYears, nPerYear) {
+      // Convert percent to decimal per period:
+      // A = P * (1 + (r/100)/n)^(n*t)
+      const rDecimal = rPercent / 100;
+      const periods = nPerYear * tYears;
+      const ratePerPeriod = rDecimal / nPerYear;
+      const amount = P * Math.pow(1 + ratePerPeriod, periods);
+      const interest = amount - P;
+      return { amount, interest };
+    }
+
+    // ---------- Simple Interest form handling ----------
+    $('si-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const P = parseFloat($('si-principal').value);
+      const r = parseFloat($('si-rate').value);
+      const t = parseFloat($('si-time').value);
+      const errEl = $('si-error');
+      const outEl = $('si-output');
+      errEl.textContent = '';
+      outEl.textContent = '';
+
+      // Basic validation
+      if ([P, r, t].some(v => Number.isNaN(v))) {
+        errEl.textContent = 'Please enter valid numbers for principal, rate and time.';
+        return;
+      }
+      if (P < 0 || r < 0 || t < 0) {
+        errEl.textContent = 'Values must be non-negative.';
+        return;
+      }
+
+      const { interest, total } = calculateSimpleInterest(P, r, t);
+      outEl.innerHTML = `
+        <strong>Interest:</strong> ${formatNumber(interest)} <br>
+        <strong>Total (P + Interest):</strong> ${formatNumber(total)}
+      `;
+    });
+
+    $('si-reset').addEventListener('click', () => {
+      $('si-principal').value = '';
+      $('si-rate').value = '';
+      $('si-time').value = '';
+      $('si-output').textContent = '';
+      $('si-error').textContent = '';
+    });
+
+    // ---------- Compound Interest form handling ----------
+    $('ci-frequency').addEventListener('change', function () {
+      const wrap = $('ci-custom-n-wrap');
+      if (this.value === 'custom') wrap.style.display = 'block';
+      else wrap.style.display = 'none';
+    });
+
+    $('ci-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const P = parseFloat($('ci-principal').value);
+      const r = parseFloat($('ci-rate').value);
+      const t = parseFloat($('ci-time').value);
+      const freq = $('ci-frequency').value;
+      const errEl = $('ci-error');
+      const outEl = $('ci-output');
+      errEl.textContent = '';
+      outEl.textContent = '';
+
+      let n = (freq === 'custom') ? parseInt($('ci-custom-n').value, 10) : parseInt(freq, 10);
+
+      if ([P, r, t].some(v => Number.isNaN(v)) || Number.isNaN(n)) {
+        errEl.textContent = 'Please enter valid numbers for principal, rate, time and frequency.';
+        return;
+      }
+      if (P < 0 || r < 0 || t < 0 || n <= 0) {
+        errEl.textContent = 'Values must be positive (n must be at least 1).';
+        return;
+      }
+
+      const { amount, interest } = calculateCompoundInterest(P, r, t, n);
+      outEl.innerHTML = `
+        <strong>Amount (A):</strong> ${formatNumber(amount)} <br>
+        <strong>Interest (A − P):</strong> ${formatNumber(interest)} <br>
+        <em>Formula used:</em> A = P × (1 + (r/100)/n)^(n × t)
+      `;
+    });
+
+    $('ci-reset').addEventListener('click', () => {
+      $('ci-principal').value = '';
+      $('ci-rate').value = '';
+      $('ci-time').value = '';
+      $('ci-frequency').value = '1';
+      $('ci-custom-n').value = '';
+      $('ci-custom-n-wrap').style.display = 'none';
+      $('ci-output').textContent = '';
+      $('ci-error').textContent = '';
+    });
+  </script>
+</body>
+</html>
